@@ -1,6 +1,7 @@
 opencv-python
-mediapipe
+mediapipe==0.10.14
 pyautogui
 numpy
+PySide6
 pytest
 flake8
