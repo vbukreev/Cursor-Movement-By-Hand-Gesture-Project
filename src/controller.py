@@ -1,7 +1,16 @@
 # controller.py
 import pyautogui
 import time
-from settings import SCROLL_GAIN, CLICK_DEBOUNCE  # <-- Ensure these are imported
+from cursor_smoothing import CursorSmoother
+from settings import (
+    CLICK_DEBOUNCE,
+    CURSOR_DEADZONE_PX,
+    CURSOR_FAST_ALPHA,
+    CURSOR_FAST_DISTANCE_PX,
+    CURSOR_JUMP_LIMIT_PX,
+    CURSOR_SLOW_ALPHA,
+    SCROLL_GAIN,
+)
 
 class CursorController:
     def __init__(self):
@@ -11,9 +20,21 @@ class CursorController:
         self.pinch_t0 = 0.0
         self.last_click = 0.0
         self.last_scroll_y = None
+        self.smoother = CursorSmoother(
+            deadzone_px=CURSOR_DEADZONE_PX,
+            slow_alpha=CURSOR_SLOW_ALPHA,
+            fast_alpha=CURSOR_FAST_ALPHA,
+            fast_distance_px=CURSOR_FAST_DISTANCE_PX,
+            jump_limit_px=CURSOR_JUMP_LIMIT_PX,
+        )
 
     def move(self, x, y):
-        pyautogui.moveTo(x, y, _pause=False)
+        x = max(0, min(self.screen_w - 1, int(x)))
+        y = max(0, min(self.screen_h - 1, int(y)))
+        smooth_x, smooth_y, should_move = self.smoother.filter(x, y)
+        if should_move:
+            pyautogui.moveTo(smooth_x, smooth_y, _pause=False)
+        return smooth_x, smooth_y
 
     def handle_pinch(self, is_pinch):
         now = time.time()
@@ -46,3 +67,4 @@ class CursorController:
         if self.dragging:
             pyautogui.mouseUp()
             self.dragging = False
+        self.smoother.reset()

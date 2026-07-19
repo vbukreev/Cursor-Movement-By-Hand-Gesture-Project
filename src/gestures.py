@@ -7,10 +7,10 @@ def norm_dist(a, b):
     dy = a.y - b.y
     return math.hypot(dx, dy)
 
-def pinch(lm, hands):
+def pinch(lm, hands, threshold=PINCH_THRESH):
     idx_tip = lm[hands.INDEX_FINGER_TIP]
     thm_tip = lm[hands.THUMB_TIP]
-    return norm_dist(idx_tip, thm_tip) < PINCH_THRESH
+    return norm_dist(idx_tip, thm_tip) < threshold
 
 def fingers_up(lm, hands):
     idx_tip = lm[hands.INDEX_FINGER_TIP]
@@ -21,9 +21,8 @@ def fingers_up(lm, hands):
     middle_up = mid_tip.y < mid_pip.y
     return index_up, middle_up
 
-def scroll_mode(lm, hands):
-    # two finger “V” and thumb not pinched
+def scroll_mode(lm, hands, threshold=PINCH_THRESH):
     idx_up, mid_up = fingers_up(lm, hands)
     thm_tip = lm[hands.THUMB_TIP]
     idx_tip = lm[hands.INDEX_FINGER_TIP]
-    return idx_up and mid_up and (norm_dist(thm_tip, idx_tip) > PINCH_THRESH*1.2)
+    return idx_up and mid_up and (norm_dist(thm_tip, idx_tip) > threshold * 1.2)
