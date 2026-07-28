@@ -34,6 +34,7 @@ class TrackingPipeline(QThread):
 
     frame_ready = Signal(object)   # BGR numpy frame
     status_changed = Signal(dict)
+    camera_error = Signal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -73,7 +74,12 @@ class TrackingPipeline(QThread):
 
     # ── Worker loop ──────────────────────────────────────────────────────────
     def run(self):
-        cap = open_camera(CAMERA_INDEX)
+        try:
+            cap = open_camera(CAMERA_INDEX)
+        except RuntimeError as exc:
+            self.camera_error.emit(str(exc))
+            return
+
         tracker = HandTracker(max_num_hands=1)
         controller = CursorController()
         calib = Calibrator(collect_seconds=CALIB_DURATION)
@@ -98,6 +104,7 @@ class TrackingPipeline(QThread):
 
             frame = read_frame(cap)
             if frame is None:
+                self.camera_error.emit("Camera feed lost — check the camera connection.")
                 break
 
             result = tracker.process(frame)

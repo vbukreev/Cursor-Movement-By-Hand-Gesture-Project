@@ -1,7 +1,7 @@
-opencv-python
+opencv-python==5.0.0.93
 mediapipe==0.10.14
-pyautogui
-numpy
-PySide6
-pytest
-flake8
+pyautogui==0.9.54
+numpy==2.5.1
+PySide6==6.11.1
+pytest==9.1.1
+flake8==7.3.0
