@@ -276,6 +276,7 @@ class MainWindow(QMainWindow):
         self.pipeline = TrackingPipeline()
         self.pipeline.frame_ready.connect(self._on_frame)
         self.pipeline.status_changed.connect(self._on_status)
+        self.pipeline.camera_error.connect(self._on_camera_error)
         self.pipeline.start()
 
     # ── UI construction ──────────────────────────────────────────────────
@@ -443,6 +444,9 @@ class MainWindow(QMainWindow):
         meta = GESTURE_META.get(status["gesture"])
         self.txt_gesture.setText(f"{meta[0]} {meta[1]}" if meta else "—")
         self.camera_pane.set_gesture(status["gesture"])
+
+    def _on_camera_error(self, message: str):
+        self.statusBar().showMessage(f"Camera error: {message}", 0)
 
     # ── Lifecycle ─────────────────────────────────────────────────────────
     def closeEvent(self, event):

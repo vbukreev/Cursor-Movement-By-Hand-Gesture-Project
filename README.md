@@ -56,6 +56,10 @@ During Capstone II, the project will focus on refining the prototype and improvi
 - Improving system safety when hand tracking is lost
 - Preparing the system for future gesture expansion
 
+## Data Handling & Privacy
+
+AeroPoint processes webcam video and hand-landmark data **locally and in-memory only**. No frame data, landmark coordinates, or calibration values are written to disk, logged, or transmitted over a network by default. The application has no server component and makes no network calls. This is treated as a contract: any future feature that adds persistence, telemetry, or network transmission must revisit this statement and the corresponding sections of [`docs/security-plan.md`](docs/security-plan.md) before merging.
+
 ## Technology Stack
 
 The project is planned around the following technologies:
