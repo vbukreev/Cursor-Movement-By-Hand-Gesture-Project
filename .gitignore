@@ -2,3 +2,10 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+
+# PyInstaller / Inno Setup build output
+build/
+dist/
+installer_output/
+*.spec.bak
+
