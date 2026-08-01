@@ -18,6 +18,11 @@ CLICK_DEBOUNCE = 0.25
 
 SHOW_FPS = True
 
+# keyboard cursor fallback (accessibility: camera/gesture-independent input)
+KEYBOARD_MOVE_STEP_PX = 15
+KEYBOARD_MOVE_STEP_FAST_PX = 60
+KEYBOARD_SCROLL_STEP = 3
+
 # initial calibration bounding box (when not calibrated yet)
 CALIB_INIT_MIN = [0.30, 0.30]
 CALIB_INIT_MAX = [0.70, 0.70]

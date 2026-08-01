@@ -16,7 +16,7 @@ from calibrator import Calibrator
 from camera_stream import open_camera, read_frame
 from controller import CursorController
 from cursor_mapping import map_landmark_to_screen
-from gestures import pinch, scroll_mode
+from gestures import compute_pinch_threshold, pinch, scroll_mode
 from hand_tracker import HandTracker
 from settings import (
     CAMERA_INDEX,
@@ -25,7 +25,7 @@ from settings import (
     SCREEN_EDGE_MARGIN_PX,
 )
 
-CALIB_DURATION = 3.0          # seconds; must match Calibrator default
+CALIB_DURATION = 9.0          # seconds; must match Calibrator default
 PINCH_CALIB_DURATION = 2.0    # seconds per phase (open hand, then pinch)
 
 
@@ -68,6 +68,14 @@ class TrackingPipeline(QThread):
                 "pinch_samples": [],
             })
 
+    def set_cursor_paused(self, paused: bool):
+        """Pause/resume gesture-driven cursor movement, click, and scroll —
+        used while the keyboard cursor fallback is active so the two input
+        methods don't fight over the mouse. Hand tracking keeps running
+        underneath so the UI still shows live detection feedback.
+        """
+        self._cmd_queue.put(("cursor_paused", paused))
+
     def stop(self):
         self._running = False
         self._cmd_queue.put("quit")
@@ -86,6 +94,7 @@ class TrackingPipeline(QThread):
 
         t0 = time.time()
         fps = 0.0
+        cursor_paused = False
 
         while self._running:
             try:
@@ -99,6 +108,10 @@ class TrackingPipeline(QThread):
                         controller.release_all()
                         cap.release()
                         return
+                    elif isinstance(cmd, tuple) and cmd[0] == "cursor_paused":
+                        cursor_paused = cmd[1]
+                        if cursor_paused:
+                            controller.release_all()
             except queue.Empty:
                 pass
 
@@ -141,9 +154,9 @@ class TrackingPipeline(QThread):
                         elif pc["phase"] == "pinch":
                             pc["pinch_samples"].append(dist)
                             if elapsed >= PINCH_CALIB_DURATION:
-                                open_avg = sum(pc["open_samples"]) / max(1, len(pc["open_samples"]))
-                                pinch_min = min(pc["pinch_samples"]) if pc["pinch_samples"] else PINCH_THRESH
-                                pc["threshold"] = (open_avg + pinch_min) / 2.0
+                                pc["threshold"] = compute_pinch_threshold(
+                                    pc["open_samples"], pc["pinch_samples"], fallback=PINCH_THRESH
+                                )
                                 pc["active"] = False
                                 pc["phase"] = "done"
                     current_thresh = pc["threshold"]
@@ -162,9 +175,15 @@ class TrackingPipeline(QThread):
                 elif in_scroll_g:
                     gesture = "scroll"
 
-                controller.move(tx, ty)
-                controller.handle_pinch(is_pinch_g)
-                controller.handle_scroll(in_scroll_g, ty)
+                if not cursor_paused:
+                    if not is_pinch_g:
+                        # Freeze the cursor the instant a pinch starts: the index
+                        # fingertip drifts slightly as the thumb closes in, and
+                        # letting that drift move the cursor mid-click is what
+                        # was causing clicks to land off-target.
+                        controller.move(tx, ty)
+                    controller.handle_pinch(is_pinch_g)
+                    controller.handle_scroll(in_scroll_g, ty)
 
                 HandTracker.draw(frame, result)
 
